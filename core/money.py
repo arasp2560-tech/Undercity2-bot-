@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from typing import Any, Optional, Tuple
-from core.utils import make_id, timestamp, is_master
-from core.database import get_player_data, save_player_data, get_all_players
+from core.utils import make_id, timestamp
+from core.database import get_player_data, save_player_data
 
 
 def can_spend(player: dict, amount: int, source: str = "bank") -> bool:
@@ -16,10 +16,6 @@ def can_spend(player: dict, amount: int, source: str = "bank") -> bool:
 
 
 def spend_money(player: dict, amount: int, source: str = "bank") -> bool:
-    """
-    پول را از بازیکن کم می‌کند.
-    برای مستر هم درست کار می‌کند (دیگر معافیت بی‌منطق ندارد).
-    """
     amount = int(amount)
     if amount <= 0:
         return False
@@ -70,7 +66,6 @@ def add_transaction(
         entry["reference_id"] = reference_id
 
     player["transactions"].append(entry)
-    # فقط ۱۰۰ تراکنش آخر نگه داشته می‌شود
     player["transactions"] = player["transactions"][-100:]
     return True
 
@@ -95,4 +90,41 @@ def execute_money_transfer(
         return False, "گیرنده پیدا نشد."
 
     if sender.get("banned"):
-        return False, "حساب شما
+        return False, "حساب شما مسدود است."
+    if receiver.get("banned"):
+        return False, "گیرنده مسدود است."
+
+    # اول از نقد، اگر نبود از بانک
+    if not spend_money(sender, amount, "cash"):
+        if not spend_money(sender, amount, "bank"):
+            return False, "موجودی کافی نیست."
+
+    add_money(receiver, amount, "cash")
+
+    transfer_id = make_id("TR")
+    add_transaction(
+        sender,
+        "transfer_out",
+        -amount,
+        f"انتقال به {receiver.get('name', 'بازیکن')}",
+        tx_id=transfer_id,
+        direction="out",
+    )
+    add_transaction(
+        receiver,
+        "transfer_in",
+        amount,
+        f"دریافت از {sender.get('name', 'بازیکن')}",
+        tx_id=transfer_id,
+        direction="in",
+    )
+
+    save_player_data(sender_id, sender)
+    save_player_data(receiver_id, receiver)
+
+    return True, {
+        "transfer_id": transfer_id,
+        "amount": amount,
+        "sender": sender,
+        "receiver": receiver,
+    }
