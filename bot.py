@@ -22,6 +22,9 @@ from telegram.ext import (
 
 from config import BOT_TOKEN, PORT
 from core.database import load_all_players
+from core.player import get_player
+from core.utils import is_master
+from keyboards.main import main_menu_keyboard
 
 # ====================== Logging ======================
 logging.basicConfig(
@@ -51,13 +54,12 @@ def run_health_server():
     server.serve_forever()
 
 
-# ====================== Handlers (فعلاً ساده) ======================
+# ====================== Commands ======================
 async def start_command(update: Update, context):
     user = update.effective_user
     if not user:
         return
 
-    from core.player import get_player
     player = get_player(user)
 
     if player.get("banned"):
@@ -66,23 +68,45 @@ async def start_command(update: Update, context):
         )
         return
 
+    name = player.get("name", user.first_name or "بازیکن")
+    master_line = "\n👑 دسترسی MASTER فعال است.\n" if is_master(user.id) else ""
+
     text = (
-        "🏙️ <b>خوش آمدی به UNDERCITY</b>\n\n"
-        "نسخه ماژولار جدید.\n"
-        "هنوز در حال توسعه است...\n\n"
-        "از دستور /menu استفاده کن."
+        f"درود {name} 👋{master_line}\n"
+        "🌃 به <b>UNDERCITY</b> خوش آمدی\n\n"
+        "یک شهر زنده و بی‌رحم که در آن می‌توانی از هیچ شروع کنی "
+        "و به قدرتمندترین فرد شهر تبدیل شوی.\n\n"
+        "💰 <b>پول دربیاور</b>\n"
+        "با کار، تجارت، سرمایه‌گذاری، خرید و فروش و فرصت‌های مختلف ثروت بساز.\n\n"
+        "🏠 <b>املاک و دارایی</b>\n"
+        "خانه، آپارتمان، مغازه و دارایی‌های ارزشمند بخر و مدیریت کن.\n\n"
+        "🚗 <b>خودرو و وسایل نقلیه</b>\n"
+        "از خودروهای اقتصادی تا سوپراسپرت و لوکس را خریداری و ارتقا بده.\n\n"
+        "⚔️ <b>مبارزه و تجهیزات</b>\n"
+        "در نبردها شرکت کن و از تجهیزات مختلف استفاده کن.\n\n"
+        "🏙️ <b>مناطق شهر</b>\n"
+        "مناطق مختلف شهر را کشف کن و بین آن‌ها جابه‌جا شو.\n\n"
+        "👑 <b>هدف نهایی</b>\n"
+        "ثروت، قدرت، نفوذ و اعتبار خودت را افزایش بده و امپراتوری خودت را بساز.\n\n"
+        "⚠️ UNDERCITY هنوز در حال توسعه است...\n\n"
+        "هر انتخابی که می‌کنی، می‌تواند مسیر بازی تو را تغییر دهد.\n\n"
+        "🏙️ شهر منتظر توست.\n\n"
+        "━━━━━━━━━━━━━━\n"
+        "💡 منوی اصلی: /menu\n"
+        "📖 راهنما: /help"
     )
-    await update.message.reply_text(text, parse_mode="HTML")
+
+    await update.message.reply_text(
+        text,
+        parse_mode="HTML",
+        reply_markup=main_menu_keyboard(user.id, is_master(user.id))
+    )
 
 
 async def menu_command(update: Update, context):
     user = update.effective_user
     if not user:
         return
-
-    from core.player import get_player
-    from keyboards.main import main_menu_keyboard
-    from core.utils import is_master
 
     player = get_player(user)
 
@@ -95,6 +119,26 @@ async def menu_command(update: Update, context):
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(user.id, is_master(user.id))
     )
+
+
+async def help_command(update: Update, context):
+    user = update.effective_user
+    if not user:
+        return
+
+    player = get_player(user)
+    if player.get("banned"):
+        await update.message.reply_text("🚫 حساب شما مسدود است.")
+        return
+
+    await update.message.reply_text(
+        "📖 راهنمای کامل به زودی اضافه می‌شود.\n\n"
+        "فعلاً از منوی اصلی استفاده کن: /menu"
+    )
+
+
+async def error_handler(update: object, context):
+    logger.error("Exception while handling an update:", exc_info=context.error)
 
 
 # ====================== Main ======================
@@ -127,7 +171,6 @@ def main():
     print("UNDERCITY 2 — Modular Build")
     print("=" * 60)
 
-    # بارگذاری اولیه کش بازیکنان
     try:
         players = load_all_players()
         logger.info(f"Database ready. Players loaded: {len(players)}")
@@ -135,7 +178,6 @@ def main():
         logger.exception("Failed to load players")
         raise
 
-    # Health server
     try:
         t = threading.Thread(target=run_health_server, daemon=True, name="health-server")
         t.start()
@@ -143,8 +185,6 @@ def main():
     except Exception:
         logger.exception("Health server failed to start")
 
-    async def help_command(update: Update, context):
-    await update.message.reply_text("📖 راهنما به زودی کامل می‌شود.")
     app = build_application()
     logger.info("Starting polling...")
 
