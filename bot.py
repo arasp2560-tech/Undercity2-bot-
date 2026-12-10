@@ -81,6 +81,9 @@ async def menu_command(update: Update, context):
         return
 
     from core.player import get_player
+    from keyboards.main import main_menu_keyboard
+    from core.utils import is_master
+
     player = get_player(user)
 
     if player.get("banned"):
@@ -88,18 +91,10 @@ async def menu_command(update: Update, context):
         return
 
     await update.message.reply_text(
-        "🏙️ <b>منوی اصلی UNDERCITY</b>\n\n"
-        "به زودی دکمه‌ها فعال می‌شوند...",
-        parse_mode="HTML"
+        "🏙️ <b>منوی اصلی UNDERCITY</b>\n\nیکی از بخش‌ها را انتخاب کن:",
+        parse_mode="HTML",
+        reply_markup=main_menu_keyboard(user.id, is_master(user.id))
     )
-
-
-async def help_command(update: Update, context):
-    await update.message.reply_text("📖 راهنما به زودی کامل می‌شود.")
-
-
-async def error_handler(update: object, context):
-    logger.error("Exception while handling an update:", exc_info=context.error)
 
 
 # ====================== Main ======================
