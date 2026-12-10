@@ -143,6 +143,8 @@ def main():
     except Exception:
         logger.exception("Health server failed to start")
 
+    async def help_command(update: Update, context):
+    await update.message.reply_text("📖 راهنما به زودی کامل می‌شود.")
     app = build_application()
     logger.info("Starting polling...")
 
