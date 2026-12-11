@@ -25,7 +25,9 @@ from core.database import load_all_players
 from core.player import get_player
 from core.utils import is_master
 from keyboards.main import main_menu_keyboard
-
+from telegram.ext import CallbackQueryHandler
+from handlers.callback import handle_callback
+from keyboards.main import main_menu_keyboard
 # ====================== Logging ======================
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
