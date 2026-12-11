@@ -119,7 +119,7 @@ async def menu_command(update: Update, context):
     await update.message.reply_text(
         "🏙️ <b>منوی اصلی UNDERCITY</b>\n\nیکی از بخش‌ها را انتخاب کن:",
         parse_mode="HTML",
-        reply_markup=main_menu_keyboard(user.id, is_master(user.id))
+        reply_markup=main_menu_keyboard(user.id)
     )
 
 
