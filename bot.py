@@ -194,6 +194,7 @@ def main():
         allowed_updates=Update.ALL_TYPES,
         drop_pending_updates=True,
     )
+    app.add_handler(CallbackQueryHandler(handle_callback))
 
 
 if __name__ == "__main__":
