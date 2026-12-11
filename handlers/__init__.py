@@ -1,2 +1,2 @@
 # handlers/__init__.py
-from .callback import handle_callback
+from .callbacks import handle_callback
