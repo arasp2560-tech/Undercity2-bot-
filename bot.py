@@ -16,8 +16,6 @@ from telegram.ext import (
     Application,
     CommandHandler,
     CallbackQueryHandler,
-    MessageHandler,
-    filters,
 )
 
 from config import BOT_TOKEN, PORT
@@ -25,9 +23,8 @@ from core.database import load_all_players
 from core.player import get_player
 from core.utils import is_master
 from keyboards.main import main_menu_keyboard
-from telegram.ext import CallbackQueryHandler
 from handlers.callback import handle_callback
-from keyboards.main import main_menu_keyboard
+
 # ====================== Logging ======================
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
@@ -90,9 +87,6 @@ async def start_command(update: Update, context):
         "مناطق مختلف شهر را کشف کن و بین آن‌ها جابه‌جا شو.\n\n"
         "👑 <b>هدف نهایی</b>\n"
         "ثروت، قدرت، نفوذ و اعتبار خودت را افزایش بده و امپراتوری خودت را بساز.\n\n"
-        "⚠️ UNDERCITY هنوز در حال توسعه است...\n\n"
-        "هر انتخابی که می‌کنی، می‌تواند مسیر بازی تو را تغییر دهد.\n\n"
-        "🏙️ شهر منتظر توست.\n\n"
         "━━━━━━━━━━━━━━\n"
         "💡 منوی اصلی: /menu\n"
         "📖 راهنما: /help"
@@ -101,7 +95,7 @@ async def start_command(update: Update, context):
     await update.message.reply_text(
         text,
         parse_mode="HTML",
-        reply_markup=main_menu_keyboard(user.id, is_master(user.id))
+        reply_markup=main_menu_keyboard(user.id)
     )
 
 
@@ -162,6 +156,9 @@ def build_application() -> Application:
     app.add_handler(CommandHandler("menu", menu_command))
     app.add_handler(CommandHandler("help", help_command))
 
+    # Callbacks
+    app.add_handler(CallbackQueryHandler(handle_callback))
+
     # Error handler
     app.add_error_handler(error_handler)
 
@@ -194,7 +191,6 @@ def main():
         allowed_updates=Update.ALL_TYPES,
         drop_pending_updates=True,
     )
-    app.add_handler(CallbackQueryHandler(handle_callback))
 
 
 if __name__ == "__main__":
