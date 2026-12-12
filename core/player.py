@@ -120,13 +120,17 @@ def normalize_player(player: dict, user: Optional[User] = None) -> dict:
         if key not in player:
             player[key] = value
 
-    # اگر مستر بود، سطح و پولش را بالا نگه دار
-    if is_master(player.get("user_id")):
-        player["level"] = 99
-        player["cash"] = max(player.get("cash", 0), MASTER_CASH)
-        player["bank_balance"] = max(player.get("bank_balance", 0), MASTER_BANK)
-        player["banned"] = False
-        player["ban_reason"] = ""
+# اگر مستر بود، سطح و پولش را بالا نگه دار
+if is_master(player.get("user_id")):
+    player["level"] = 99
+    player["banned"] = False
+    player["ban_reason"] = ""
+    # دیگر پول را اجباری به حداکثر نمی‌رسانیم
+    # فقط اگر منفی شده بود، صفر می‌کنیم
+    if player.get("cash", 0) < 0:
+        player["cash"] = 0
+    if player.get("bank_balance", 0) < 0:
+        player["bank_balance"] = 0
 
     # اطمینان از وجود body
     if not isinstance(player.get("body"), dict):
