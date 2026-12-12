@@ -6,12 +6,12 @@ from telegram import User
 
 from config import MASTER_CASH, MASTER_BANK, STARTING_CASH, STARTING_BANK
 from core.utils import timestamp, is_master, make_id
-from core.database import get_player_data, save_player_data, get_all_players
+from core.database import get_player_data, save_player_data
 from core.money import add_transaction
 
 
 def default_body() -> dict:
-    from core.combat import BODY_PARTS   # برای جلوگیری از circular import
+    from core.combat import BODY_PARTS
 
     parts = {}
     for pid, data in BODY_PARTS.items():
@@ -116,16 +116,16 @@ def normalize_player(player: dict, user: Optional[User] = None) -> dict:
         "created_at": timestamp(),
     }
 
-for key, value in defaults.items():
+    for key, value in defaults.items():
         if key not in player:
             player[key] = value
 
-    # اگر مستر بود، سطح را بالا نگه دار
+    # اگر مستر بود
     if is_master(player.get("user_id")):
         player["level"] = 99
         player["banned"] = False
         player["ban_reason"] = ""
-        # دیگر پول را اجباری به حداکثر نمی‌رسانیم
+        # دیگر پول را اجباری پر نمی‌کنیم
         if player.get("cash", 0) < 0:
             player["cash"] = 0
         if player.get("bank_balance", 0) < 0:
