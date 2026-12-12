@@ -49,7 +49,6 @@
     "color": "سفید",
     "engine": "۱.۶ لیتر توربو",
     "power": 156,
- dual-clutch",
     "transmission": "اتوماتیک"
   },
   "5": {
@@ -130,4 +129,4 @@
     "power": 610,
     "transmission": "اتوماتیک"
   }
-  }
+}
