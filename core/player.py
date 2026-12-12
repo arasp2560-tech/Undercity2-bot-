@@ -120,8 +120,8 @@ def normalize_player(player: dict, user: Optional[User] = None) -> dict:
         if key not in player:
             player[key] = value
 
-# اگر مستر بود، سطح و پولش را بالا نگه دار
-if is_master(player.get("user_id")):
+    # اگر مستر بود، سطح و پولش را بالا نگه دار
+    if is_master(player.get("user_id")):
     player["level"] = 99
     player["banned"] = False
     player["ban_reason"] = ""
