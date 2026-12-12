@@ -116,21 +116,20 @@ def normalize_player(player: dict, user: Optional[User] = None) -> dict:
         "created_at": timestamp(),
     }
 
-    for key, value in defaults.items():
+for key, value in defaults.items():
         if key not in player:
             player[key] = value
 
-    # اگر مستر بود، سطح و پولش را بالا نگه دار
+    # اگر مستر بود، سطح را بالا نگه دار
     if is_master(player.get("user_id")):
-    player["level"] = 99
-    player["banned"] = False
-    player["ban_reason"] = ""
-    # دیگر پول را اجباری به حداکثر نمی‌رسانیم
-    # فقط اگر منفی شده بود، صفر می‌کنیم
-    if player.get("cash", 0) < 0:
-        player["cash"] = 0
-    if player.get("bank_balance", 0) < 0:
-        player["bank_balance"] = 0
+        player["level"] = 99
+        player["banned"] = False
+        player["ban_reason"] = ""
+        # دیگر پول را اجباری به حداکثر نمی‌رسانیم
+        if player.get("cash", 0) < 0:
+            player["cash"] = 0
+        if player.get("bank_balance", 0) < 0:
+            player["bank_balance"] = 0
 
     # اطمینان از وجود body
     if not isinstance(player.get("body"), dict):
