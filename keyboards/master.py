@@ -14,20 +14,21 @@ def master_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
 def master_player_keyboard(target_id: int, master_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("💵 تغییر پول", callback_data=f"master_money|{target_id}|{master_id}"),
-            InlineKeyboardButton("📊 تغییر سطح", callback_data=f"master_level|{target_id}|{master_id}"),
+            InlineKeyboardButton("💵 +۱۰ میلیون", callback_data=f"master_addmoney|{target_id}|{master_id}"),
+            InlineKeyboardButton("💸 -۱۰ میلیون", callback_data=f"master_removemoney|{target_id}|{master_id}"),
+        ],
+        [
+            InlineKeyboardButton("📊 سطح +۱۰", callback_data=f"master_levelup|{target_id}|{master_id}"),
+            InlineKeyboardButton("📉 سطح =۱", callback_data=f"master_level1|{target_id}|{master_id}"),
         ],
         [
             InlineKeyboardButton("🚫 بن کردن", callback_data=f"master_ban|{target_id}|{master_id}"),
             InlineKeyboardButton("✅ آنبن کردن", callback_data=f"master_unban|{target_id}|{master_id}"),
         ],
         [
-            InlineKeyboardButton("🚗 مدیریت خودروها", callback_data=f"master_vehicles|{target_id}|{master_id}"),
-        ],
-        [
             InlineKeyboardButton("🔄 ریست بازیکن", callback_data=f"master_reset|{target_id}|{master_id}"),
         ],
         [
-            InlineKeyboardButton("🔙 بازگشت", callback_data=f"master_panel|{master_id}"),
+            InlineKeyboardButton("🔙 بازگشت به پنل", callback_data=f"master_panel|{master_id}"),
         ],
     ])
