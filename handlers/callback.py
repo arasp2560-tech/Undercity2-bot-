@@ -215,6 +215,21 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await master_list_players(query, user_id)
         return
 
+    if action == "master_view":
+        target_id = int(data[1])
+        await show_player_for_master(query, target_id, user_id)
+        return
+
+    if action == "master_ban":
+        target_id = int(data[1])
+        await master_ban(query, target_id, user_id)
+        return
+
+    if action == "master_unban":
+        target_id = int(data[1])
+        await master_unban(query, target_id, user_id)
+        return
+        
     if action == "master_search":
         await safe_edit(
             query,
