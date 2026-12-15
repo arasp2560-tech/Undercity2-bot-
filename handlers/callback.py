@@ -5,7 +5,6 @@ from telegram.ext import ContextTypes
 from core.player import get_player_by_id
 from core.utils import is_master, format_num
 from keyboards.main import main_menu_keyboard, back_button, wallet_menu
-from keyboards.master import master_main_keyboard
 from texts.profile import profile_text
 from texts.wallet import wallet_text, transactions_text
 from systems.vehicles import VEHICLE_CATALOG, buy_vehicle, get_vehicle_name, get_player_vehicles
@@ -14,6 +13,8 @@ from handlers.master import (
     master_refill,
     master_list_players,
     show_player_for_master,
+    master_ban,
+    master_unban,
 )
 
 
@@ -199,7 +200,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await safe_edit(query, text, reply_markup=kb)
         return
 
-    # ---------- پنل Master ----------
+    # ==================== پنل Master ====================
     if action == "master_panel":
         if not is_master(query.from_user.id):
             await query.answer("شما دسترسی ندارید.", show_alert=True)
@@ -213,6 +214,18 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if action == "master_list":
         await master_list_players(query, user_id)
+        return
+
+    if action == "master_search":
+        await safe_edit(
+            query,
+            "🔍 <b>جستجوی بازیکن</b>\n\n"
+            "فعلاً از لیست بازیکنان استفاده کن.\n"
+            "سیستم جستجوی پیشرفته به زودی اضافه می‌شود.",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("🔙 بازگشت", callback_data=f"master_panel|{user_id}")]
+            ])
+        )
         return
 
     if action == "master_view":
@@ -229,21 +242,10 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         target_id = int(data[1])
         await master_unban(query, target_id, user_id)
         return
-        
-    if action == "master_search":
-        await safe_edit(
-            query,
-            "🔍 <b>جستجوی بازیکن</b>\n\n"
-            "فعلاً از لیست بازیکنان استفاده کن.\n"
-            "سیستم جستجوی پیشرفته به زودی اضافه می‌شود.",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("🔙 بازگشت", callback_data=f"master_panel|{user_id}")]
-            ])
-        )
-        return
 
     # ---------- بقیه بخش‌ها ----------
-    if action in ["jobs", "properties", "equipment", "combat", "districts", "help"]:
+    if action in ["jobs", "properties", "equipment", "combat", "districts", "help",
+                  "master_money", "master_level", "master_vehicles", "master_reset"]:
         await safe_edit(
             query,
             f"🚧 بخش <b>{action}</b> به زودی فعال می‌شود.",
