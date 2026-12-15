@@ -6,7 +6,7 @@ from core.money import add_money, spend_money, add_transaction
 from core.database import get_all_players
 from keyboards.master import master_main_keyboard, master_player_keyboard
 from texts.profile import profile_text
-from config import MASTER_CASH, MASTER_BANK
+from config import MASTER_CASH, MASTER_BANK, STARTING_CASH, STARTING_BANK
 
 
 async def safe_edit(query, text: str, reply_markup=None, parse_mode="HTML"):
@@ -96,13 +96,13 @@ async def master_ban(query, target_id: int, master_id: int):
     if not is_master(master_id):
         return
 
+    if is_master(target_id):
+        await query.answer("نمی‌توانی خودت را بن کنی.", show_alert=True)
+        return
+
     player = get_player_by_id(target_id)
     if not player:
         await query.answer("بازیکن پیدا نشد.", show_alert=True)
-        return
-
-    if is_master(target_id):
-        await query.answer("نمی‌توانی خودت را بن کنی.", show_alert=True)
         return
 
     player["banned"] = True
@@ -127,4 +127,115 @@ async def master_unban(query, target_id: int, master_id: int):
     save_player(target_id, player)
 
     await query.answer("✅ بازیکن آنبن شد.", show_alert=True)
+    await show_player_for_master(query, target_id, master_id)
+
+
+async def master_add_money(query, target_id: int, master_id: int, amount: int = 10_000_000):
+    """اضافه کردن پول به بازیکن"""
+    if not is_master(master_id):
+        return
+
+    player = get_player_by_id(target_id)
+    if not player:
+        await query.answer("بازیکن پیدا نشد.", show_alert=True)
+        return
+
+    add_money(player, amount, dest="cash")
+    add_transaction(player, "master_add", amount, f"اضافه شده توسط Master", direction="in")
+    save_player(target_id, player)
+
+    await query.answer(f"✅ {format_num(amount)} به حساب بازیکن اضافه شد.", show_alert=True)
+    await show_player_for_master(query, target_id, master_id)
+
+
+async def master_remove_money(query, target_id: int, master_id: int, amount: int = 10_000_000):
+    """کم کردن پول از بازیکن"""
+    if not is_master(master_id):
+        return
+
+    player = get_player_by_id(target_id)
+    if not player:
+        await query.answer("بازیکن پیدا نشد.", show_alert=True)
+        return
+
+    # اول از نقد، اگر نبود از بانک
+    if not spend_money(player, amount, source="cash"):
+        if not spend_money(player, amount, source="bank"):
+            await query.answer("موجودی بازیکن کافی نیست.", show_alert=True)
+            return
+
+    add_transaction(player, "master_remove", -amount, f"کم شده توسط Master", direction="out")
+    save_player(target_id, player)
+
+    await query.answer(f"✅ {format_num(amount)} از حساب بازیکن کم شد.", show_alert=True)
+    await show_player_for_master(query, target_id, master_id)
+
+
+async def master_set_level(query, target_id: int, master_id: int, level: int = 10):
+    if not is_master(master_id):
+        return
+
+    player = get_player_by_id(target_id)
+    if not player:
+        await query.answer("بازیکن پیدا نشد.", show_alert=True)
+        return
+
+    player["level"] = max(1, int(level))
+    save_player(target_id, player)
+
+    await query.answer(f"✅ سطح بازیکن به {level} تغییر کرد.", show_alert=True)
+    await show_player_for_master(query, target_id, master_id)
+
+
+async def master_reset_player(query, target_id: int, master_id: int):
+    if not is_master(master_id):
+        return
+
+    if is_master(target_id):
+        await query.answer("نمی‌توانی خودت را ریست کنی.", show_alert=True)
+        return
+
+    player = get_player_by_id(target_id)
+    if not player:
+        await query.answer("بازیکن پیدا نشد.", show_alert=True)
+        return
+
+    # ریست کردن به حالت اولیه (نام و یوزرنیم حفظ می‌شود)
+    name = player.get("name", "Player")
+    username = player.get("username", "")
+    user_id = player.get("user_id")
+
+    player["level"] = 1
+    player["xp"] = 0
+    player["cash"] = STARTING_CASH
+    player["bank_balance"] = STARTING_BANK
+    player["credit_score"] = 500
+    player["reputation"] = 0
+    player["job"] = None
+    player["job_xp"] = {}
+    player["vehicles"] = []
+    player["properties"] = []
+    player["equipment"] = ["normal_clothes"]
+    player["equipped"] = {
+        "clothes": "normal_clothes",
+        "weapon": None,
+        "armor": None,
+        "helmet": None,
+    }
+    player["transactions"] = []
+    player["stats"] = {
+        "jobs_done": 0,
+        "vehicles_bought": 0,
+        "fights_won": 0,
+        "fights_lost": 0,
+    }
+    player["banned"] = False
+    player["ban_reason"] = ""
+    player["dead"] = False
+    player["dead_until"] = 0
+    player["district"] = "south"
+
+    save_player(target_id, player)
+
+    await query.answer("✅ بازیکن ریست شد.", show_alert=True)
     await show_player_for_master(query, target_id, master_id)
