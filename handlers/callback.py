@@ -196,12 +196,44 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ])
         else:
             lines = ["🚙 <b>خودروهای شما</b>\n"]
+            rows = []
             for i, v in enumerate(vehicles, 1):
-                lines.append(f"{i}. {get_vehicle_name(v)} ({v.get('year')})")
+                name = get_vehicle_name(v)
+                lines.append(f"{i}. {name} ({v.get('year')})")
+                rows.append([
+                    InlineKeyboardButton(
+                        f"💸 فروش {name}",
+                        callback_data=f"sellcar|{v.get('id')}|{user_id}"
+                    )
+                ])
             text = "\n".join(lines)
-            kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("🔙 خودروها", callback_data=f"vehicles|{user_id}")],
-            ])
+            rows.append([InlineKeyboardButton("🔙 خودروها", callback_data=f"vehicles|{user_id}")])
+            kb = InlineKeyboardMarkup(rows)
+        await safe_edit(query, text, reply_markup=kb)
+        return
+
+    # ---------- فروش خودرو ----------
+    if action == "sellcar":
+        from systems.vehicles import sell_vehicle
+        vehicle_id = data[1]
+        success, result = sell_vehicle(user_id, vehicle_id)
+
+        if not success:
+            await query.answer(str(result), show_alert=True)
+            return
+
+        vehicle = result["vehicle"]
+        text = (
+            f"✅ <b>فروش با موفقیت انجام شد!</b>\n\n"
+            f"🚗 {get_vehicle_name(vehicle)}\n"
+            f"💰 مبلغ دریافتی: {format_num(result['sell_price'])}\n\n"
+            f"💵 موجودی نقد: {format_num(result['remaining_cash'])}\n"
+            f"🏦 موجودی بانک: {format_num(result['remaining_bank'])}"
+        )
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("🚙 خودروهای من", callback_data=f"my_vehicles|{user_id}")],
+            [InlineKeyboardButton("🔙 خودروها", callback_data=f"vehicles|{user_id}")],
+        ])
         await safe_edit(query, text, reply_markup=kb)
         return
 
