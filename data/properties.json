@@ -1,1 +1,112 @@
-{}
+{
+  "1": {
+    "name": "آپارتمان کوچک جنوبی",
+    "type": "apartment",
+    "district": "south",
+    "price": 850000000,
+    "rent": 4500000,
+    "rooms": 1,
+    "size": 55,
+    "condition": "معمولی",
+    "income": 0
+  },
+  "2": {
+    "name": "آپارتمان دو خوابه",
+    "type": "apartment",
+    "district": "center",
+    "price": 1650000000,
+    "rent": 7800000,
+    "rooms": 2,
+    "size": 85,
+    "condition": "خوب",
+    "income": 0
+  },
+  "3": {
+    "name": "خانه ویلایی کوچک",
+    "type": "house",
+    "district": "west",
+    "price": 3200000000,
+    "rent": 15000000,
+    "rooms": 3,
+    "size": 140,
+    "condition": "خوب",
+    "income": 0
+  },
+  "4": {
+    "name": "مغازه تجاری",
+    "type": "shop",
+    "district": "center",
+    "price": 2800000000,
+    "rent": 22000000,
+    "rooms": 1,
+    "size": 60,
+    "condition": "خوب",
+    "income": 18000000
+  },
+  "5": {
+    "name": "آپارتمان لوکس سه خوابه",
+    "type": "apartment",
+    "district": "north",
+    "price": 5800000000,
+    "rent": 28000000,
+    "rooms": 3,
+    "size": 160,
+    "condition": "عالی",
+    "income": 0
+  },
+  "6": {
+    "name": "ویلای دوبلکس",
+    "type": "house",
+    "district": "north",
+    "price": 12500000000,
+    "rent": 55000000,
+    "rooms": 5,
+    "size": 320,
+    "condition": "عالی",
+    "income": 0
+  },
+  "7": {
+    "name": "انبار صنعتی",
+    "type": "warehouse",
+    "district": "south",
+    "price": 4100000000,
+    "rent": 19000000,
+    "rooms": 1,
+    "size": 250,
+    "condition": "معمولی",
+    "income": 12000000
+  },
+  "8": {
+    "name": "دفتر کار",
+    "type": "office",
+    "district": "center",
+    "price": 3900000000,
+    "rent": 25000000,
+    "rooms": 2,
+    "size": 90,
+    "condition": "خوب",
+    "income": 20000000
+  },
+  "9": {
+    "name": "عمارت لوکس",
+    "type": "mansion",
+    "district": "north",
+    "price": 45000000000,
+    "rent": 180000000,
+    "rooms": 8,
+    "size": 650,
+    "condition": "عالی",
+    "income": 0
+  },
+  "10": {
+    "name": "زمین خالی",
+    "type": "land",
+    "district": "east",
+    "price": 2200000000,
+    "rent": 0,
+    "rooms": 0,
+    "size": 400,
+    "condition": "خالی",
+    "income": 0
+  }
+  }
