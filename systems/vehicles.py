@@ -100,3 +100,54 @@ def buy_vehicle(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
 
 def get_player_vehicles(player: dict) -> list:
     return player.get("vehicles", [])
+
+def sell_vehicle(owner_id: int, vehicle_id: str) -> tuple[bool, any]:
+    """فروش خودرو"""
+    player = get_player_by_id(owner_id)
+    if not player:
+        return False, "بازیکن پیدا نشد."
+
+    if player.get("banned"):
+        return False, "حساب شما مسدود است."
+
+    vehicles = player.get("vehicles", [])
+    vehicle = None
+    vehicle_index = None
+
+    for i, v in enumerate(vehicles):
+        if v.get("id") == vehicle_id:
+            vehicle = v
+            vehicle_index = i
+            break
+
+    if not vehicle:
+        return False, "خودرو پیدا نشد."
+
+    # قیمت فروش = ۷۰٪ قیمت خرید
+    sell_price = int(vehicle.get("purchase_price", 0) * 0.7)
+    if sell_price <= 0:
+        sell_price = int(vehicle.get("price", 0) * 0.7)
+
+    # حذف خودرو از لیست
+    vehicles.pop(vehicle_index)
+    player["vehicles"] = vehicles
+
+    # اضافه کردن پول به نقد
+    from core.money import add_money, add_transaction
+    add_money(player, sell_price, dest="cash")
+    add_transaction(
+        player,
+        "vehicle_sell",
+        sell_price,
+        f"فروش {get_vehicle_name(vehicle)}",
+        direction="in"
+    )
+
+    save_player(owner_id, player)
+
+    return True, {
+        "vehicle": vehicle,
+        "sell_price": sell_price,
+        "remaining_cash": player.get("cash", 0),
+        "remaining_bank": player.get("bank_balance", 0),
+    }
