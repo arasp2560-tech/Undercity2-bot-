@@ -205,6 +205,151 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await safe_edit(query, text, reply_markup=kb)
         return
 
+    # ---------- املاک ----------
+    if action == "properties":
+        props = get_player_properties(player)
+        text = (
+            f"🏠 <b>مرکز املاک</b>\n\n"
+            f"تعداد املاک شما: <b>{len(props)}</b>\n\n"
+            "یکی از گزینه‌ها را انتخاب کن:"
+        )
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("🏢 نمایشگاه املاک", callback_data=f"propertyshowroom|{user_id}")],
+            [InlineKeyboardButton("🏡 املاک من", callback_data=f"my_properties|{user_id}")],
+            [InlineKeyboardButton("🔙 منوی اصلی", callback_data=f"main|{user_id}")],
+        ])
+        await safe_edit(query, text, reply_markup=kb)
+        return
+
+    # ---------- نمایشگاه املاک ----------
+    if action == "propertyshowroom":
+        from systems.properties import PROPERTY_CATALOG
+        rows = []
+        for cid, p in PROPERTY_CATALOG.items():
+            name = p.get("name", "ملک")
+            price = format_num(p.get("price", 0))
+            rent = format_num(p.get("rent", 0))
+            rows.append([
+                InlineKeyboardButton(
+                    f"🏠 {name}",
+                    callback_data=f"showprop|{cid}|{user_id}"
+                )
+            ])
+        rows.append([InlineKeyboardButton("🔙 املاک", callback_data=f"properties|{user_id}")])
+        await safe_edit(
+            query,
+            "🏢 <b>نمایشگاه املاک</b>\n\nملک موردنظر را انتخاب کن:",
+            reply_markup=InlineKeyboardMarkup(rows)
+        )
+        return
+
+    # ---------- جزئیات ملک ----------
+    if action == "showprop":
+        from systems.properties import PROPERTY_CATALOG
+        catalog_id = data[1]
+        catalog = PROPERTY_CATALOG.get(str(catalog_id))
+        if not catalog:
+            await query.answer("ملک پیدا نشد.", show_alert=True)
+            return
+
+        text = (
+            f"🏠 <b>{catalog.get('name')}</b>\n\n"
+            f"🏷 نوع: {catalog.get('type')}\n"
+            f"📍 منطقه: {catalog.get('district')}\n"
+            f"🚪 تعداد اتاق: {catalog.get('rooms')}\n"
+            f"📐 متراژ: {catalog.get('size')} متر\n"
+            f"🔧 وضعیت: {catalog.get('condition')}\n\n"
+            f"💰 قیمت خرید: <b>{format_num(catalog.get('price', 0))}</b>\n"
+            f"📅 اجاره ماهانه: <b>{format_num(catalog.get('rent', 0))}</b>\n"
+        )
+        if catalog.get("income", 0) > 0:
+            text += f"📈 درآمد ماهانه: <b>{format_num(catalog.get('income'))}</b>\n"
+
+        kb = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton("💳 خرید", callback_data=f"buyprop|{catalog_id}|{user_id}"),
+                InlineKeyboardButton("📝 اجاره", callback_data=f"rentprop|{catalog_id}|{user_id}"),
+            ],
+            [
+                InlineKeyboardButton("🔙 نمایشگاه", callback_data=f"propertyshowroom|{user_id}"),
+                InlineKeyboardButton("🏠 املاک", callback_data=f"properties|{user_id}"),
+            ]
+        ])
+        await safe_edit(query, text, reply_markup=kb)
+        return
+
+    # ---------- خرید ملک ----------
+    if action == "buyprop":
+        from systems.properties import buy_property, get_property_name
+        catalog_id = data[1]
+        success, result = buy_property(user_id, catalog_id)
+
+        if not success:
+            await query.answer(str(result), show_alert=True)
+            return
+
+        prop = result["property"]
+        text = (
+            f"✅ <b>خرید با موفقیت انجام شد!</b>\n\n"
+            f"🏠 {get_property_name(prop)}\n"
+            f"💰 مبلغ پرداختی: {format_num(result['price'])}\n\n"
+            f"💵 موجودی نقد: {format_num(result['remaining_cash'])}\n"
+            f"🏦 موجودی بانک: {format_num(result['remaining_bank'])}"
+        )
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("🏡 املاک من", callback_data=f"my_properties|{user_id}")],
+            [InlineKeyboardButton("🔙 نمایشگاه", callback_data=f"propertyshowroom|{user_id}")],
+        ])
+        await safe_edit(query, text, reply_markup=kb)
+        return
+
+    # ---------- اجاره ملک ----------
+    if action == "rentprop":
+        from systems.properties import rent_property, get_property_name
+        catalog_id = data[1]
+        success, result = rent_property(user_id, catalog_id)
+
+        if not success:
+            await query.answer(str(result), show_alert=True)
+            return
+
+        prop = result["property"]
+        text = (
+            f"✅ <b>اجاره با موفقیت انجام شد!</b>\n\n"
+            f"🏠 {get_property_name(prop)}\n"
+            f"📅 مبلغ اجاره: {format_num(result['rent'])}\n\n"
+            f"💵 موجودی نقد: {format_num(result['remaining_cash'])}\n"
+            f"🏦 موجودی بانک: {format_num(result['remaining_bank'])}"
+        )
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("🏡 املاک من", callback_data=f"my_properties|{user_id}")],
+            [InlineKeyboardButton("🔙 نمایشگاه", callback_data=f"propertyshowroom|{user_id}")],
+        ])
+        await safe_edit(query, text, reply_markup=kb)
+        return
+
+    # ---------- املاک من ----------
+    if action == "my_properties":
+        from systems.properties import get_player_properties, get_property_name
+        props = get_player_properties(player)
+        if not props:
+            text = "🏡 شما هنوز هیچ ملکی ندارید."
+            kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("🏢 برو به نمایشگاه", callback_data=f"propertyshowroom|{user_id}")],
+                [InlineKeyboardButton("🔙 املاک", callback_data=f"properties|{user_id}")],
+            ])
+        else:
+            lines = ["🏡 <b>املاک شما</b>\n"]
+            for i, p in enumerate(props, 1):
+                status = "اجاره‌ای" if p.get("is_rented") else "مالک"
+                lines.append(f"{i}. {get_property_name(p)} ({status})")
+            text = "\n".join(lines)
+            kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton("🔙 املاک", callback_data=f"properties|{user_id}")],
+            ])
+        await safe_edit(query, text, reply_markup=kb)
+        return
+        
     # ==================== پنل Master ====================
     if action == "master_panel":
         if not is_master(query.from_user.id):
