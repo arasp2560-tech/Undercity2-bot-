@@ -111,7 +111,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await safe_edit(query, text, reply_markup=kb)
         return
 
-    # ---------- نمایشگاه ----------
+    # ---------- نمایشگاه خودرو ----------
     if action == "showroom":
         rows = []
         for cid, v in VEHICLE_CATALOG.items():
@@ -207,16 +207,13 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # ---------- املاک ----------
     if action == "properties":
+        from systems.properties import get_player_properties
         props = get_player_properties(player)
         text = (
             f"🏠 <b>مرکز املاک</b>\n\n"
             f"تعداد املاک شما: <b>{len(props)}</b>\n\n"
             "یکی از گزینه‌ها را انتخاب کن:"
         )
-     if action == "properties":
-    from systems.properties import get_player_properties   
-    props = get_player_properties(player)
-    ...
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton("🏢 نمایشگاه املاک", callback_data=f"propertyshowroom|{user_id}")],
             [InlineKeyboardButton("🏡 املاک من", callback_data=f"my_properties|{user_id}")],
@@ -231,8 +228,6 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         rows = []
         for cid, p in PROPERTY_CATALOG.items():
             name = p.get("name", "ملک")
-            price = format_num(p.get("price", 0))
-            rent = format_num(p.get("rent", 0))
             rows.append([
                 InlineKeyboardButton(
                     f"🏠 {name}",
@@ -353,7 +348,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ])
         await safe_edit(query, text, reply_markup=kb)
         return
-        
+
     # ==================== پنل Master ====================
     if action == "master_panel":
         if not is_master(query.from_user.id):
@@ -409,8 +404,8 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if action == "master_levelup":
         target_id = int(data[1])
-        player = get_player_by_id(target_id)
-        current_level = player.get("level", 1) if player else 1
+        p = get_player_by_id(target_id)
+        current_level = p.get("level", 1) if p else 1
         await master_set_level(query, target_id, user_id, level=current_level + 10)
         return
 
