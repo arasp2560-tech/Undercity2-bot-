@@ -2,6 +2,7 @@
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
+from systems.properties import get_player_properties
 from core.player import get_player_by_id
 from core.utils import is_master, format_num
 from keyboards.main import main_menu_keyboard, back_button, wallet_menu
