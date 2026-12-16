@@ -2,7 +2,6 @@
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
-from systems.properties import get_player_properties
 from core.player import get_player_by_id
 from core.utils import is_master, format_num
 from keyboards.main import main_menu_keyboard, back_button, wallet_menu
@@ -214,6 +213,10 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"تعداد املاک شما: <b>{len(props)}</b>\n\n"
             "یکی از گزینه‌ها را انتخاب کن:"
         )
+     if action == "properties":
+    from systems.properties import get_player_properties   
+    props = get_player_properties(player)
+    ...
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton("🏢 نمایشگاه املاک", callback_data=f"propertyshowroom|{user_id}")],
             [InlineKeyboardButton("🏡 املاک من", callback_data=f"my_properties|{user_id}")],
