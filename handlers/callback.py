@@ -8,6 +8,7 @@ from keyboards.main import main_menu_keyboard, back_button, wallet_menu
 from texts.profile import profile_text
 from texts.wallet import wallet_text, transactions_text
 from systems.vehicles import VEHICLE_CATALOG, buy_vehicle, get_vehicle_name, get_player_vehicles
+
 from handlers.master import (
     show_master_panel,
     master_refill,
@@ -15,6 +16,10 @@ from handlers.master import (
     show_player_for_master,
     master_ban,
     master_unban,
+    master_add_money,
+    master_remove_money,
+    master_set_level,
+    master_reset_player,
 )
 
 
@@ -243,9 +248,35 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await master_unban(query, target_id, user_id)
         return
 
+    if action == "master_addmoney":
+        target_id = int(data[1])
+        await master_add_money(query, target_id, user_id)
+        return
+
+    if action == "master_removemoney":
+        target_id = int(data[1])
+        await master_remove_money(query, target_id, user_id)
+        return
+
+    if action == "master_levelup":
+        target_id = int(data[1])
+        player = get_player_by_id(target_id)
+        current_level = player.get("level", 1) if player else 1
+        await master_set_level(query, target_id, user_id, level=current_level + 10)
+        return
+
+    if action == "master_level1":
+        target_id = int(data[1])
+        await master_set_level(query, target_id, user_id, level=1)
+        return
+
+    if action == "master_reset":
+        target_id = int(data[1])
+        await master_reset_player(query, target_id, user_id)
+        return
+
     # ---------- بقیه بخش‌ها ----------
-    if action in ["jobs", "properties", "equipment", "combat", "districts", "help",
-                  "master_money", "master_level", "master_vehicles", "master_reset"]:
+    if action in ["jobs", "properties", "equipment", "combat", "districts", "help"]:
         await safe_edit(
             query,
             f"🚧 بخش <b>{action}</b> به زودی فعال می‌شود.",
