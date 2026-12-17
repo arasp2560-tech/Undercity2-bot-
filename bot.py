@@ -36,6 +36,8 @@ from handlers.commands import (
     pay_command,
     bankpay_command,
     balance_command,
+    deposit_command,
+    withdraw_command,
 )
 # ====================== Logging ======================
 logging.basicConfig(
@@ -180,7 +182,9 @@ def build_application() -> Application:
     app.add_handler(CommandHandler("pay", pay_command))
     app.add_handler(CommandHandler("bankpay", bankpay_command))
     app.add_handler(CommandHandler("balance", balance_command))
-  
+    app.add_handler(CommandHandler("deposit", deposit_command))
+    app.add_handler(CommandHandler("withdraw", withdraw_command))
+ 
     # Callbacks
     app.add_handler(CallbackQueryHandler(handle_callback))
 
