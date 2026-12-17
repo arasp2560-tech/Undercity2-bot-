@@ -180,7 +180,6 @@ def build_application() -> Application:
     app.add_handler(CommandHandler("pay", pay_command))
     app.add_handler(CommandHandler("bankpay", bankpay_command))
     app.add_handler(CommandHandler("balance", balance_command))
-    app.add_handler(CommandHandler("موجودی", balance_command))
   
     # Callbacks
     app.add_handler(CallbackQueryHandler(handle_callback))
