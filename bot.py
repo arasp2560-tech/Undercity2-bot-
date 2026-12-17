@@ -151,6 +151,25 @@ def build_application() -> Application:
         .build()
     )
 
+    from handlers.commands import (
+    setcash_command,
+    setbank_command,
+    player_command,
+    setlevel_command,
+    setxp_command,
+    setrep_command,
+    ban_command,
+    unban_command,
+)
+
+app.add_handler(CommandHandler("setcash", setcash_command))
+app.add_handler(CommandHandler("setbank", setbank_command))
+app.add_handler(CommandHandler("player", player_command))
+app.add_handler(CommandHandler("setlevel", setlevel_command))
+app.add_handler(CommandHandler("setxp", setxp_command))
+app.add_handler(CommandHandler("setrep", setrep_command))
+app.add_handler(CommandHandler("ban", ban_command))
+app.add_handler(CommandHandler("unban", unban_command))
     # Commands
     app.add_handler(CommandHandler("start", start_command))
     app.add_handler(CommandHandler("menu", menu_command))
