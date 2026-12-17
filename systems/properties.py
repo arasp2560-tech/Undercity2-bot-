@@ -93,6 +93,77 @@ def buy_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
         "remaining_bank": player.get("bank_balance", 0),
     }
 
+def process_rent(player: dict) -> list:
+    """
+    بررسی و کسر اجاره املاک اجاره‌ای
+    برمی‌گرداند لیست پیام‌های مربوط به اجاره
+    """
+    messages = []
+    properties = player.get("properties", [])
+    if not properties:
+        return messages
+
+    now = timestamp()
+    one_day = 24 * 60 * 60  # ۲۴ ساعت به ثانیه
+    remaining_props = []
+
+    for prop in properties:
+        if not prop.get("is_rented"):
+            remaining_props.append(prop)
+            continue
+
+        last_paid = prop.get("last_rent_paid", 0)
+        rent_price = int(prop.get("rent_price") or prop.get("rent", 0))
+
+        if rent_price <= 0:
+            remaining_props.append(prop)
+            continue
+
+        # چند دوره اجاره عقب افتاده؟
+        elapsed = now - last_paid
+        periods = int(elapsed // one_day)
+
+        if periods <= 0:
+            remaining_props.append(prop)
+            continue
+
+        total_rent = rent_price * periods
+
+        # تلاش برای پرداخت
+        paid = False
+        if spend_money(player, total_rent, source="cash"):
+            paid = True
+        elif spend_money(player, total_rent, source="bank"):
+            paid = True
+
+        if paid:
+            prop["last_rent_paid"] = last_paid + (periods * one_day)
+            remaining_props.append(prop)
+            add_transaction(
+                player,
+                "rent_payment",
+                -total_rent,
+                f"اجاره {get_property_name(prop)} ({periods} دوره)",
+                direction="out"
+            )
+            messages.append(
+                f"📅 اجاره «{get_property_name(prop)}» به مبلغ {format_num(total_rent)} پرداخت شد."
+            )
+        else:
+            # پول کافی نبود → ملک از دست می‌رود
+            messages.append(
+                f"⚠️ به دلیل عدم پرداخت اجاره، ملک «{get_property_name(prop)}» از دست رفت."
+            )
+            add_transaction(
+                player,
+                "rent_eviction",
+                0,
+                f"از دست دادن ملک {get_property_name(prop)} به دلیل عدم پرداخت اجاره",
+                direction="out"
+            )
+
+    player["properties"] = remaining_props
+        return messages
 
 def rent_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
     """اجاره ملک"""
