@@ -24,7 +24,16 @@ from core.player import get_player
 from core.utils import is_master
 from keyboards.main import main_menu_keyboard
 from handlers.callback import handle_callback
-
+from handlers.commands import (
+    setcash_command,
+    setbank_command,
+    player_command,
+    setlevel_command,
+    setxp_command,
+    setrep_command,
+    ban_command,
+    unban_command,
+)
 # ====================== Logging ======================
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
