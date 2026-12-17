@@ -255,3 +255,181 @@ async def unban_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"✅ بازیکن <code>{target_id}</code> آنبن شد.",
         parse_mode="HTML"
   )
+
+async def pay_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """انتقال پول از نقد به بازیکن دیگر (کارمزد ۵٪)"""
+    user = update.effective_user
+    if not user:
+        return
+
+    player = get_player_by_id(user.id)
+    if not player:
+        await update.message.reply_text("حساب شما پیدا نشد.")
+        return
+
+    if player.get("banned"):
+        await update.message.reply_text("حساب شما مسدود است.")
+        return
+
+    if len(context.args) < 2:
+        await update.message.reply_text(
+            "استفاده صحیح:\n/pay [آیدی گیرنده] [مبلغ]\n\n"
+            "مثال:\n/pay 123456789 5000000"
+        )
+        return
+
+    try:
+        target_id = int(context.args[0])
+        amount = int(context.args[1])
+    except ValueError:
+        await update.message.reply_text("آیدی و مبلغ باید عدد باشند.")
+        return
+
+    if amount <= 0:
+        await update.message.reply_text("مبلغ باید بیشتر از صفر باشد.")
+        return
+
+    if target_id == user.id:
+        await update.message.reply_text("نمی‌توانی به خودت پول بفرستی.")
+        return
+
+    receiver = get_player_by_id(target_id)
+    if not receiver:
+        await update.message.reply_text("گیرنده پیدا نشد.")
+        return
+
+    if receiver.get("banned"):
+        await update.message.reply_text("گیرنده مسدود است.")
+        return
+
+    # کارمزد ۵٪
+    fee = int(amount * 0.05)
+    total = amount + fee
+
+    if player.get("cash", 0) < total:
+        await update.message.reply_text(
+            f"موجودی نقد کافی نیست.\n"
+            f"مبلغ + کارمزد: {format_num(total)}"
+        )
+        return
+
+    # کم کردن از فرستنده
+    spend_money(player, total, source="cash")
+    add_transaction(player, "transfer_out", -amount, f"انتقال به {receiver.get('name', 'بازیکن')}", direction="out")
+    add_transaction(player, "fee", -fee, "کارمزد انتقال (۵٪)", direction="out")
+
+    # اضافه کردن به گیرنده
+    add_money(receiver, amount, dest="cash")
+    add_transaction(receiver, "transfer_in", amount, f"دریافت از {player.get('name', 'بازیکن')}", direction="in")
+
+    save_player(user.id, player)
+    save_player(target_id, receiver)
+
+    await update.message.reply_text(
+        f"✅ انتقال انجام شد.\n\n"
+        f"مبلغ: <b>{format_num(amount)}</b>\n"
+        f"کارمزد: <b>{format_num(fee)}</b>\n"
+        f"گیرنده: <code>{target_id}</code>",
+        parse_mode="HTML"
+    )
+
+
+async def bankpay_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """انتقال پول از بانک به بازیکن دیگر (کارمزد ۳٪)"""
+    user = update.effective_user
+    if not user:
+        return
+
+    player = get_player_by_id(user.id)
+    if not player:
+        await update.message.reply_text("حساب شما پیدا نشد.")
+        return
+
+    if player.get("banned"):
+        await update.message.reply_text("حساب شما مسدود است.")
+        return
+
+    if len(context.args) < 2:
+        await update.message.reply_text(
+            "استفاده صحیح:\n/bankpay [آیدی گیرنده] [مبلغ]\n\n"
+            "مثال:\n/bankpay 123456789 10000000"
+        )
+        return
+
+    try:
+        target_id = int(context.args[0])
+        amount = int(context.args[1])
+    except ValueError:
+        await update.message.reply_text("آیدی و مبلغ باید عدد باشند.")
+        return
+
+    if amount <= 0:
+        await update.message.reply_text("مبلغ باید بیشتر از صفر باشد.")
+        return
+
+    if target_id == user.id:
+        await update.message.reply_text("نمی‌توانی به خودت پول بفرستی.")
+        return
+
+    receiver = get_player_by_id(target_id)
+    if not receiver:
+        await update.message.reply_text("گیرنده پیدا نشد.")
+        return
+
+    if receiver.get("banned"):
+        await update.message.reply_text("گیرنده مسدود است.")
+        return
+
+    # کارمزد ۳٪
+    fee = int(amount * 0.03)
+    total = amount + fee
+
+    if player.get("bank_balance", 0) < total:
+        await update.message.reply_text(
+            f"موجودی بانک کافی نیست.\n"
+            f"مبلغ + کارمزد: {format_num(total)}"
+        )
+        return
+
+    spend_money(player, total, source="bank")
+    add_transaction(player, "transfer_out", -amount, f"انتقال بانکی به {receiver.get('name', 'بازیکن')}", direction="out")
+    add_transaction(player, "fee", -fee, "کارمزد انتقال بانکی (۳٪)", direction="out")
+
+    add_money(receiver, amount, dest="cash")
+    add_transaction(receiver, "transfer_in", amount, f"دریافت بانکی از {player.get('name', 'بازیکن')}", direction="in")
+
+    save_player(user.id, player)
+    save_player(target_id, receiver)
+
+    await update.message.reply_text(
+        f"✅ انتقال بانکی انجام شد.\n\n"
+        f"مبلغ: <b>{format_num(amount)}</b>\n"
+        f"کارمزد: <b>{format_num(fee)}</b>\n"
+        f"گیرنده: <code>{target_id}</code>",
+        parse_mode="HTML"
+    )
+
+
+async def balance_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """نمایش موجودی"""
+    user = update.effective_user
+    if not user:
+        return
+
+    player = get_player_by_id(user.id)
+    if not player:
+        await update.message.reply_text("حساب شما پیدا نشد.")
+        return
+
+    cash = format_num(player.get("cash", 0))
+    bank = format_num(player.get("bank_balance", 0))
+    total = format_num(player.get("cash", 0) + player.get("bank_balance", 0))
+
+    await update.message.reply_text(
+        f"💰 <b>موجودی شما</b>\n\n"
+        f"💵 نقد: <b>{cash}</b>\n"
+        f"🏦 بانک: <b>{bank}</b>\n"
+        f"━━━━━━━━━━━━\n"
+        f"💎 مجموع: <b>{total}</b>",
+        parse_mode="HTML"
+        )
