@@ -433,3 +433,107 @@ async def balance_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"💎 مجموع: <b>{total}</b>",
         parse_mode="HTML"
         )
+
+async def deposit_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """واریز پول از نقد به بانک"""
+    user = update.effective_user
+    if not user:
+        return
+
+    player = get_player_by_id(user.id)
+    if not player:
+        await update.message.reply_text("حساب شما پیدا نشد.")
+        return
+
+    if player.get("banned"):
+        await update.message.reply_text("حساب شما مسدود است.")
+        return
+
+    if not context.args:
+        await update.message.reply_text(
+            "استفاده صحیح:\n/deposit [مبلغ]\n\n"
+            "مثال:\n/deposit 5000000"
+        )
+        return
+
+    try:
+        amount = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("مبلغ باید عدد باشد.")
+        return
+
+    if amount <= 0:
+        await update.message.reply_text("مبلغ باید بیشتر از صفر باشد.")
+        return
+
+    if player.get("cash", 0) < amount:
+        await update.message.reply_text("موجودی نقد کافی نیست.")
+        return
+
+    spend_money(player, amount, source="cash")
+    add_money(player, amount, dest="bank")
+    add_transaction(player, "deposit", -amount, "واریز به بانک", direction="out")
+    add_transaction(player, "deposit", amount, "واریز به بانک", direction="in")
+
+    save_player(user.id, player)
+
+    await update.message.reply_text(
+        f"✅ واریز انجام شد.\n\n"
+        f"مبلغ: <b>{format_num(amount)}</b>\n"
+        f"💵 نقد باقی‌مانده: {format_num(player.get('cash', 0))}\n"
+        f"🏦 بانک: {format_num(player.get('bank_balance', 0))}",
+        parse_mode="HTML"
+    )
+
+
+async def withdraw_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """برداشت پول از بانک به نقد"""
+    user = update.effective_user
+    if not user:
+        return
+
+    player = get_player_by_id(user.id)
+    if not player:
+        await update.message.reply_text("حساب شما پیدا نشد.")
+        return
+
+    if player.get("banned"):
+        await update.message.reply_text("حساب شما مسدود است.")
+        return
+
+    if not context.args:
+        await update.message.reply_text(
+            "استفاده صحیح:\n/withdraw [مبلغ]\n\n"
+            "مثال:\n/withdraw 3000000"
+        )
+        return
+
+    try:
+        amount = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("مبلغ باید عدد باشد.")
+        return
+
+    if amount <= 0:
+        await update.message.reply_text("مبلغ باید بیشتر از صفر باشد.")
+        return
+
+    if player.get("bank_balance", 0) < amount:
+        await update.message.reply_text("موجودی بانک کافی نیست.")
+        return
+
+    spend_money(player, amount, source="bank")
+    add_money(player, amount, dest="cash")
+    add_transaction(player, "withdraw", -amount, "برداشت از بانک", direction="out")
+    add_transaction(player, "withdraw", amount, "برداشت از بانک", direction="in")
+
+    save_player(user.id, player)
+
+    await update.message.reply_text(
+        f"✅ برداشت انجام شد.\n\n"
+        f"مبلغ: <b>{format_num(amount)}</b>\n"
+        f"💵 نقد: {format_num(player.get('cash', 0))}\n"
+        f"🏦 بانک باقی‌مانده: {format_num(player.get('bank_balance', 0))}",
+        parse_mode="HTML"
+        )
+    
