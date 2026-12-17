@@ -33,6 +33,9 @@ from handlers.commands import (
     setrep_command,
     ban_command,
     unban_command,
+    pay_command,
+    bankpay_command,
+    balance_command,
 )
 # ====================== Logging ======================
 logging.basicConfig(
@@ -174,7 +177,11 @@ def build_application() -> Application:
     app.add_handler(CommandHandler("setrep", setrep_command))
     app.add_handler(CommandHandler("ban", ban_command))
     app.add_handler(CommandHandler("unban", unban_command))
-
+    app.add_handler(CommandHandler("pay", pay_command))
+    app.add_handler(CommandHandler("bankpay", bankpay_command))
+    app.add_handler(CommandHandler("balance", balance_command))
+    app.add_handler(CommandHandler("موجودی", balance_command))
+  
     # Callbacks
     app.add_handler(CallbackQueryHandler(handle_callback))
 
