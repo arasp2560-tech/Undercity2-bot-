@@ -125,7 +125,6 @@ def normalize_player(player: dict, user: Optional[User] = None) -> dict:
         player["level"] = 99
         player["banned"] = False
         player["ban_reason"] = ""
-        # دیگر پول را اجباری پر نمی‌کنیم
         if player.get("cash", 0) < 0:
             player["cash"] = 0
         if player.get("bank_balance", 0) < 0:
@@ -139,7 +138,7 @@ def normalize_player(player: dict, user: Optional[User] = None) -> dict:
 
 
 def get_player(user: User) -> dict:
-    """بارگذاری یا ساخت بازیکن + ذخیره"""
+    """بارگذاری یا ساخت بازیکن + ذخیره + کسر اجاره"""
     key = str(user.id)
     player = get_player_data(key)
 
@@ -149,6 +148,14 @@ def get_player(user: User) -> dict:
         return player
 
     player = normalize_player(player, user)
+
+    # کسر اجاره
+    try:
+        from systems.properties import process_rent
+        process_rent(player)
+    except Exception:
+        pass
+
     save_player_data(key, player)
     return player
 
@@ -157,7 +164,18 @@ def get_player_by_id(user_id: int) -> Optional[dict]:
     player = get_player_data(user_id)
     if player is None:
         return None
-    return normalize_player(player)
+
+    player = normalize_player(player)
+
+    # کسر اجاره
+    try:
+        from systems.properties import process_rent
+        process_rent(player)
+        save_player_data(user_id, player)
+    except Exception:
+        pass
+
+    return player
 
 
 def save_player(user_id: int, player: dict) -> None:
