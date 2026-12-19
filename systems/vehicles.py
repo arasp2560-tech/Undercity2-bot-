@@ -151,3 +151,149 @@ def sell_vehicle(owner_id: int, vehicle_id: str) -> tuple[bool, any]:
         "remaining_cash": player.get("cash", 0),
         "remaining_bank": player.get("bank_balance", 0),
     }
+
+def list_vehicle_for_sale(owner_id: int, vehicle_id: str, price: int) -> tuple[bool, any]:
+    """گذاشتن خودرو در بازار با قیمت دلخواه"""
+    player = get_player_by_id(owner_id)
+    if not player:
+        return False, "بازیکن پیدا نشد."
+
+    if price <= 0:
+        return False, "قیمت باید بیشتر از صفر باشد."
+
+    vehicles = player.get("vehicles", [])
+    vehicle = None
+
+    for v in vehicles:
+        if v.get("id") == vehicle_id:
+            vehicle = v
+            break
+
+    if not vehicle:
+        return False, "خودرو پیدا نشد."
+
+    if vehicle.get("for_sale"):
+        return False, "این خودرو قبلاً در بازار قرار گرفته."
+
+    vehicle["for_sale"] = True
+    vehicle["sale_price"] = int(price)
+    vehicle["seller_id"] = owner_id
+
+    save_player(owner_id, player)
+    return True, vehicle
+
+
+def cancel_vehicle_sale(owner_id: int, vehicle_id: str) -> tuple[bool, any]:
+    """لغو فروش خودرو از بازار"""
+    player = get_player_by_id(owner_id)
+    if not player:
+        return False, "بازیکن پیدا نشد."
+
+    vehicles = player.get("vehicles", [])
+    vehicle = None
+
+    for v in vehicles:
+        if v.get("id") == vehicle_id:
+            vehicle = v
+            break
+
+    if not vehicle:
+        return False, "خودرو پیدا نشد."
+
+    if not vehicle.get("for_sale"):
+        return False, "این خودرو در بازار نیست."
+
+    vehicle["for_sale"] = False
+    vehicle.pop("sale_price", None)
+    vehicle.pop("seller_id", None)
+
+    save_player(owner_id, player)
+    return True, vehicle
+
+
+def get_market_vehicles() -> list:
+    """لیست تمام خودروهای موجود در بازار"""
+    from core.database import get_all_players
+    market = []
+    players = get_all_players()
+
+    for uid, player in players.items():
+        for v in player.get("vehicles", []):
+            if v.get("for_sale"):
+                item = v.copy()
+                item["seller_name"] = player.get("name", "بازیکن")
+                item["seller_id"] = int(uid)
+                market.append(item)
+
+    return market
+
+
+def buy_from_market(buyer_id: int, vehicle_id: str) -> tuple[bool, any]:
+    """خرید خودرو از بازار مشترک"""
+    from core.database import get_all_players
+    from core.money import spend_money, add_money, add_transaction
+
+    buyer = get_player_by_id(buyer_id)
+    if not buyer:
+        return False, "خریدار پیدا نشد."
+
+    if buyer.get("banned"):
+        return False, "حساب شما مسدود است."
+
+    # پیدا کردن خودرو و فروشنده
+    players = get_all_players()
+    seller = None
+    vehicle = None
+    seller_id = None
+
+    for uid, p in players.items():
+        for v in p.get("vehicles", []):
+            if v.get("id") == vehicle_id and v.get("for_sale"):
+                seller = p
+                vehicle = v
+                seller_id = int(uid)
+                break
+        if vehicle:
+            break
+
+    if not vehicle or not seller:
+        return False, "خودرو در بازار پیدا نشد."
+
+    if seller_id == buyer_id:
+        return False, "نمی‌توانی خودروی خودت را بخری."
+
+    price = int(vehicle.get("sale_price", 0))
+    if price <= 0:
+        return False, "قیمت نامعتبر است."
+
+    # پرداخت
+    if not spend_money(buyer, price, source="cash"):
+        if not spend_money(buyer, price, source="bank"):
+            return False, "موجودی کافی نیست."
+
+    # انتقال خودرو
+    seller["vehicles"] = [v for v in seller.get("vehicles", []) if v.get("id") != vehicle_id]
+    
+    # پاک کردن وضعیت فروش
+    vehicle["for_sale"] = False
+    vehicle.pop("sale_price", None)
+    vehicle.pop("seller_id", None)
+    vehicle["owner_id"] = buyer_id
+
+    buyer.setdefault("vehicles", []).append(vehicle)
+
+    # تراکنش‌ها
+    add_money(seller, price, dest="cash")
+    add_transaction(buyer, "market_buy", -price, f"خرید {get_vehicle_name(vehicle)} از بازار", direction="out")
+    add_transaction(seller, "market_sell", price, f"فروش {get_vehicle_name(vehicle)} در بازار", direction="in")
+
+    save_player(buyer_id, buyer)
+    save_player(seller_id, seller)
+
+    return True, {
+        "vehicle": vehicle,
+        "price": price,
+        "seller_name": seller.get("name", "بازیکن"),
+        "remaining_cash": buyer.get("cash", 0),
+        "remaining_bank": buyer.get("bank_balance", 0),
+    }
