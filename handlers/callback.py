@@ -451,6 +451,94 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await master_reset_player(query, target_id, user_id)
         return
 
+    # ---------- مشاغل ----------
+    if action == "jobs":
+        from systems.jobs import JOB_CATALOG
+        text = (
+            "💼 <b>مرکز مشاغل</b>\n\n"
+            "یکی از مشاغل را انتخاب کن تا کار کنی:"
+        )
+        rows = []
+        for jid, job in JOB_CATALOG.items():
+            name = job.get("name", "شغل")
+            min_lvl = job.get("min_level", 1)
+            pay = format_num(job.get("base_pay", 0))
+            rows.append([
+                InlineKeyboardButton(
+                    f"🛠 {name} | Lv.{min_lvl} | {pay}",
+                    callback_data=f"showjob|{jid}|{user_id}"
+                )
+            ])
+        rows.append([InlineKeyboardButton("🔙 منوی اصلی", callback_data=f"main|{user_id}")])
+        await safe_edit(query, text, reply_markup=InlineKeyboardMarkup(rows))
+        return
+
+    # ---------- جزئیات شغل ----------
+    if action == "showjob":
+        from systems.jobs import JOB_CATALOG, can_do_job
+        job_id = data[1]
+        job = JOB_CATALOG.get(str(job_id))
+        if not job:
+            await query.answer("شغل پیدا نشد.", show_alert=True)
+            return
+
+        can, reason = can_do_job(player, job_id)
+        status = "✅ آماده کار" if can else f"❌ {reason}"
+
+        text = (
+            f"🛠 <b>{job.get('name')}</b>\n\n"
+            f"📝 {job.get('description')}\n\n"
+            f"📊 حداقل سطح: {job.get('min_level')}\n"
+            f"💰 حقوق پایه: <b>{format_num(job.get('base_pay', 0))}</b>\n"
+            f"⭐ XP: {job.get('xp_reward')}\n"
+            f"⏱ کول‌داون: {job.get('cooldown') // 60} دقیقه\n"
+            f"⚠️ ریسک: {job.get('risk')}%\n"
+            f"📍 منطقه: {job.get('district')}\n\n"
+            f"وضعیت: {status}"
+        )
+
+        kb_buttons = []
+        if can:
+            kb_buttons.append([
+                InlineKeyboardButton("✅ شروع کار", callback_data=f"dojob|{job_id}|{user_id}")
+            ])
+        kb_buttons.append([
+            InlineKeyboardButton("🔙 مشاغل", callback_data=f"jobs|{user_id}"),
+            InlineKeyboardButton("🏠 منو", callback_data=f"main|{user_id}"),
+        ])
+
+        await safe_edit(query, text, reply_markup=InlineKeyboardMarkup(kb_buttons))
+        return
+
+    # ---------- انجام شغل ----------
+    if action == "dojob":
+        from systems.jobs import do_job
+        job_id = data[1]
+        success, result = do_job(user_id, job_id)
+
+        if not success:
+            await query.answer(str(result), show_alert=True)
+            return
+
+        accident_text = "\n⚠️ در حین کار حادثه‌ای رخ داد و درآمد کاهش یافت." if result.get("accident") else ""
+        level_text = f"\n🎉 سطح شما به {result['new_level']} افزایش یافت!" if result.get("level_ups", 0) > 0 else ""
+
+        text = (
+            f"✅ <b>کار با موفقیت انجام شد!</b>\n\n"
+            f"🛠 شغل: {result['job_name']}\n"
+            f"💰 درآمد: <b>{format_num(result['pay'])}</b>\n"
+            f"⭐ XP دریافتی: {result['xp']}"
+            f"{accident_text}{level_text}\n\n"
+            f"💵 موجودی نقد: {format_num(result['remaining_cash'])}"
+        )
+
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("💼 مشاغل دیگر", callback_data=f"jobs|{user_id}")],
+            [InlineKeyboardButton("🔙 منوی اصلی", callback_data=f"main|{user_id}")],
+        ])
+        await safe_edit(query, text, reply_markup=kb)
+        return
+
     # ---------- بقیه بخش‌ها ----------
     if action in ["jobs", "equipment", "combat", "districts", "help"]:
         await safe_edit(
