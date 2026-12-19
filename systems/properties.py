@@ -136,7 +136,7 @@ def process_rent(player: dict) -> list:
         elif spend_money(player, total_rent, source="bank"):
             paid = True
 
-        if paid:
+if paid:
             prop["last_rent_paid"] = last_paid + (periods * one_day)
             remaining_props.append(prop)
             add_transaction(
@@ -163,7 +163,7 @@ def process_rent(player: dict) -> list:
             )
 
     player["properties"] = remaining_props
-        return messages
+    return messages
 
 def rent_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
     """اجاره ملک"""
