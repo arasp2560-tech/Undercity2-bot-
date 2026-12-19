@@ -540,7 +540,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     # ---------- بقیه بخش‌ها ----------
-    if action in ["jobs", "equipment", "combat", "districts", "help"]:
+    if action in ["equipment", "combat", "districts", "help"]:
         await safe_edit(
             query,
             f"🚧 بخش <b>{action}</b> به زودی فعال می‌شود.",
