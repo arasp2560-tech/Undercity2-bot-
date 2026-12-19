@@ -1,102 +1,115 @@
-{
-  "1": {
-    "name": "کارگر ساده",
-    "description": "کار فیزیکی ساده در مناطق جنوبی شهر",
-    "min_level": 1,
-    "base_pay": 2500000,
-    "xp_reward": 15,
-    "cooldown": 3600,
-    "risk": 5,
-    "district": "south"
-  },
-  "2": {
-    "name": "پیک موتوری",
-    "description": "حمل بسته در سطح شهر",
-    "min_level": 2,
-    "base_pay": 4200000,
-    "xp_reward": 25,
-    "cooldown": 2700,
-    "risk": 10,
-    "district": "center"
-  },
-  "3": {
-    "name": "فروشنده مغازه",
-    "description": "کار در فروشگاه‌های محلی",
-    "min_level": 3,
-    "base_pay": 5800000,
-    "xp_reward": 30,
-    "cooldown": 3600,
-    "risk": 3,
-    "district": "center"
-  },
-  "4": {
-    "name": "راننده تاکسی",
-    "description": "جابه‌جایی مسافر در شهر",
-    "min_level": 5,
-    "base_pay": 8500000,
-    "xp_reward": 40,
-    "cooldown": 2400,
-    "risk": 15,
-    "district": "center"
-  },
-  "5": {
-    "name": "نگهبان",
-    "description": "نگهبانی از ساختمان‌ها و انبارها",
-    "min_level": 4,
-    "base_pay": 6500000,
-    "xp_reward": 35,
-    "cooldown": 4200,
-    "risk": 20,
-    "district": "south"
-  },
-  "6": {
-    "name": "مکانیک",
-    "description": "تعمیر خودرو و موتور",
-    "min_level": 7,
-    "base_pay": 12000000,
-    "xp_reward": 55,
-    "cooldown": 4800,
-    "risk": 8,
-    "district": "west"
-  },
-  "7": {
-    "name": "کارمند اداری",
-    "description": "کار دفتری در شرکت‌های کوچک",
-    "min_level": 6,
-    "base_pay": 9500000,
-    "xp_reward": 45,
-    "cooldown": 3600,
-    "risk": 2,
-    "district": "north"
-  },
-  "8": {
-    "name": "دلال",
-    "description": "واسطه‌گری خرید و فروش کالا",
-    "min_level": 8,
-    "base_pay": 15000000,
-    "xp_reward": 70,
-    "cooldown": 5400,
-    "risk": 25,
-    "district": "center"
-  },
-  "9": {
-    "name": "حفاظت شخصی",
-    "description": "بدنه نگه داشتن افراد مهم",
-    "min_level": 10,
-    "base_pay": 22000000,
-    "xp_reward": 90,
-    "cooldown": 6000,
-    "risk": 40,
-    "district": "north"
-  },
-  "10": {
-    "name": "مدیر پروژه",
-    "description": "مدیریت پروژه‌های ساختمانی و تجاری",
-    "min_level": 12,
-    "base_pay": 35000000,
-    "xp_reward": 120,
-    "cooldown": 7200,
-    "risk": 10,
-    "district": "north"
-  }
-}
+# systems/jobs.py
+from __future__ import annotations
+
+import json
+import os
+import random
+from typing import Tuple, Any
+from core.utils import timestamp, format_num
+from core.money import add_money, add_transaction
+from core.player import get_player_by_id, save_player, add_xp
+
+_CATALOG_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "jobs.json")
+
+def load_job_catalog() -> dict:
+    try:
+        with open(_CATALOG_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+JOB_CATALOG = load_job_catalog()
+
+
+def get_job_name(job_id: str) -> str:
+    job = JOB_CATALOG.get(str(job_id), {})
+    return job.get("name", "شغل نامشخص")
+
+
+def can_do_job(player: dict, job_id: str) -> Tuple[bool, str]:
+    job = JOB_CATALOG.get(str(job_id))
+    if not job:
+        return False, "شغل پیدا نشد."
+
+    if player.get("banned"):
+        return False, "حساب شما مسدود است."
+
+    if player.get("dead"):
+        return False, "شما در حال حاضر زنده نیستید."
+
+    min_level = int(job.get("min_level", 1))
+    if player.get("level", 1) < min_level:
+        return False, f"حداقل سطح مورد نیاز: {min_level}"
+
+    # چک کردن کول‌داون
+    last_actions = player.setdefault("last_actions", {})
+    last_job_time = last_actions.get(f"job_{job_id}", 0)
+    cooldown = int(job.get("cooldown", 3600))
+    now = timestamp()
+
+    if now - last_job_time < cooldown:
+        remaining = cooldown - (now - last_job_time)
+        minutes = remaining // 60
+        seconds = remaining % 60
+        return False, f"هنوز باید صبر کنی: {minutes} دقیقه و {seconds} ثانیه"
+
+    return True, ""
+
+
+def do_job(player_id: int, job_id: str) -> Tuple[bool, Any]:
+    """انجام شغل"""
+    player = get_player_by_id(player_id)
+    if not player:
+        return False, "بازیکن پیدا نشد."
+
+    can, reason = can_do_job(player, job_id)
+    if not can:
+        return False, reason
+
+    job = JOB_CATALOG.get(str(job_id))
+    base_pay = int(job.get("base_pay", 0))
+    xp_reward = int(job.get("xp_reward", 0))
+    risk = int(job.get("risk", 0))
+
+    # احتمال حادثه بر اساس ریسک
+    accident = False
+    if risk > 0 and random.randint(1, 100) <= risk:
+        accident = True
+        # در صورت حادثه، ۵۰٪ حقوق کم می‌شود
+        base_pay = int(base_pay * 0.5)
+        xp_reward = int(xp_reward * 0.5)
+
+    # اضافه کردن پول و XP
+    add_money(player, base_pay, dest="cash")
+    level_ups = add_xp(player, xp_reward)
+
+    # ثبت کول‌داون
+    last_actions = player.setdefault("last_actions", {})
+    last_actions[f"job_{job_id}"] = timestamp()
+
+    # آمار
+    stats = player.setdefault("stats", {})
+    stats["jobs_done"] = stats.get("jobs_done", 0) + 1
+
+    # تراکنش
+    job_name = job.get("name", "شغل")
+    add_transaction(
+        player,
+        "job_income",
+        base_pay,
+        f"درآمد از {job_name}" + (" (با حادثه)" if accident else ""),
+        direction="in"
+    )
+
+    save_player(player_id, player)
+
+    return True, {
+        "job_name": job_name,
+        "pay": base_pay,
+        "xp": xp_reward,
+        "level_ups": level_ups,
+        "accident": accident,
+        "remaining_cash": player.get("cash", 0),
+        "new_level": player.get("level", 1),
+    }
