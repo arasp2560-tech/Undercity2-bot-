@@ -65,7 +65,6 @@ def buy_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
     if price <= 0:
         return False, "قیمت نامعتبر است."
 
-    # اول از نقد، اگر نبود از بانک
     if not spend_money(player, price, source="cash"):
         if not spend_money(player, price, source="bank"):
             return False, "موجودی کافی نیست."
@@ -93,18 +92,16 @@ def buy_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
         "remaining_bank": player.get("bank_balance", 0),
     }
 
+
 def process_rent(player: dict) -> list:
-    """
-    بررسی و کسر اجاره املاک اجاره‌ای
-    برمی‌گرداند لیست پیام‌های مربوط به اجاره
-    """
+    """بررسی و کسر اجاره املاک اجاره‌ای"""
     messages = []
     properties = player.get("properties", [])
     if not properties:
         return messages
 
     now = timestamp()
-    one_day = 24 * 60 * 60  # ۲۴ ساعت به ثانیه
+    one_day = 24 * 60 * 60
     remaining_props = []
 
     for prop in properties:
@@ -119,7 +116,6 @@ def process_rent(player: dict) -> list:
             remaining_props.append(prop)
             continue
 
-        # چند دوره اجاره عقب افتاده؟
         elapsed = now - last_paid
         periods = int(elapsed // one_day)
 
@@ -129,14 +125,13 @@ def process_rent(player: dict) -> list:
 
         total_rent = rent_price * periods
 
-        # تلاش برای پرداخت
         paid = False
         if spend_money(player, total_rent, source="cash"):
             paid = True
         elif spend_money(player, total_rent, source="bank"):
             paid = True
 
-if paid:
+        if paid:
             prop["last_rent_paid"] = last_paid + (periods * one_day)
             remaining_props.append(prop)
             add_transaction(
@@ -150,7 +145,6 @@ if paid:
                 f"📅 اجاره «{get_property_name(prop)}» به مبلغ {format_num(total_rent)} پرداخت شد."
             )
         else:
-            # پول کافی نبود → ملک از دست می‌رود
             messages.append(
                 f"⚠️ به دلیل عدم پرداخت اجاره، ملک «{get_property_name(prop)}» از دست رفت."
             )
@@ -164,6 +158,7 @@ if paid:
 
     player["properties"] = remaining_props
     return messages
+
 
 def rent_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
     """اجاره ملک"""
@@ -182,7 +177,6 @@ def rent_property(buyer_id: int, catalog_id: str) -> Tuple[bool, Any]:
     if rent_price <= 0:
         return False, "این ملک قابل اجاره نیست."
 
-    # پرداخت اجاره اول
     if not spend_money(player, rent_price, source="cash"):
         if not spend_money(player, rent_price, source="bank"):
             return False, "موجودی کافی برای پرداخت اجاره نیست."
